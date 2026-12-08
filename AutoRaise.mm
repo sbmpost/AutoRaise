@@ -434,7 +434,16 @@ AXUIElementRef get_raisable_window(AXUIElementRef _element, CGPoint point, int c
             AXUIElementCopyAttributeValue(_element, kAXRoleAttribute, (CFTypeRef *) &_element_role);
             bool check_attributes = !_element_role;
             if (_element_role) {
-                if (CFEqual(_element_role, kAXDockItemRole) ||
+                pid_t element_pid;
+                if (CFEqual(_element_role, kAXMenuBarRole) &&
+                    AXUIElementGetPid(_element, &element_pid) == kAXErrorSuccess &&
+                    [[NSRunningApplication runningApplicationWithProcessIdentifier:
+                    element_pid].localizedName isEqual: XQuartz]) {
+                    // XQuartz reports its menu bar for any point in an X11 window. The
+                    // parent is the application, which is handled further below.
+                    CFRelease(_element_role);
+                    check_attributes = true;
+                } else if (CFEqual(_element_role, kAXDockItemRole) ||
                     CFEqual(_element_role, kAXMenuItemRole) ||
                     CFEqual(_element_role, kAXMenuRole) ||
                     CFEqual(_element_role, kAXMenuBarRole) ||

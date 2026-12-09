@@ -20,13 +20,15 @@ So things that are about the interface go there and anything about the raising a
 3. Locate the unpacked folder and double click AutoRaise.dmg
 4. Single click AutoRaise under "Locations" in Finder.
 5. Drag AutoRaise.app into the Applications folder.
-6. Open AutoRaise from Applications.
-7. Left click the balloon icon in the menu bar to give permissions to AutoRaise in System/Accessibility.
-8. Right click the balloon icon in the menu bar to set preferences.
+6. Open AutoRaise from Applications. The first time, the preferences window opens.
+7. Click "Grant…" in the preferences window to give permissions to AutoRaise in System Settings/Accessibility.
+8. Enable AutoRaise with the switch at the top of the preferences window.
 
-*Important*: When you enable Accessibility in System Preferences, if you see an older AutoRaise item with balloon icon in the
-Accessibility pane, first remove it **completely** (clicking the minus). Then stop and start AutoRaise by left clicking the balloon
-icon. The item should re-appear so that you can properly enable Accessibility.
+Afterwards a left click on the balloon icon in the menu bar opens the preferences, and a right click enables/disables AutoRaise.
+
+*Important*: When you enable Accessibility in System Settings, if you see an older AutoRaise item with balloon icon in the
+Accessibility pane, first remove it **completely** (clicking the minus). Then click "Grant…" in the preferences window again.
+The item should re-appear so that you can properly enable Accessibility.
 
 **Compiling AutoRaise**
 

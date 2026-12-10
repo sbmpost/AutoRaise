@@ -349,11 +349,13 @@ inline bool capture_active() {
 }
 
 // The windows that overlap with the given rectangle, front to back
-NSArray * topwindows(CGRect rect) {
+NSArray * topwindows(CGRect rect, NSArray * window_list = nil) {
     NSMutableArray * top_windows = [[NSMutableArray alloc] init];
-    NSArray * window_list = (NSArray *) CFBridgingRelease(CGWindowListCopyWindowInfo(
-        kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements,
-        kCGNullWindowID));
+    if (!window_list) {
+        window_list = (NSArray *) CFBridgingRelease(CGWindowListCopyWindowInfo(
+            kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements,
+            kCGNullWindowID));
+    }
 
     for (NSDictionary * window in window_list) {
         NSDictionary * window_bounds_dict = window[(NSString *) CFBridgingRelease(kCGWindowBounds)];
@@ -966,8 +968,9 @@ NSMutableDictionary *parameters = [[NSMutableDictionary alloc] init];
 // it. A window that was focused without being raised then ends up in front of the
 // windows it was behind. At the time the space change is reported the windows are
 // still stacked as they were, so the ones in front of it are raised again and the
-// focus is given back afterwards.
-void restoreWindowStack() {
+// focus is given back afterwards. The stacking order is taken before asking for the
+// focused window, as an application that is being activated can be slow to answer.
+void restoreWindowStack(NSArray * window_list) {
     AXUIElementRef _focusedWindow = NULL;
     pid_t focusedWindow_pid = [[[NSWorkspace sharedWorkspace] frontmostApplication] processIdentifier];
     AXUIElementRef _frontmostApp = AXUIElementCreateApplication(focusedWindow_pid);
@@ -982,12 +985,13 @@ void restoreWindowStack() {
     CGWindowID focusedWindow_id = kCGNullWindowID;
     _AXUIElementGetWindow(_focusedWindow, &focusedWindow_id);
     if (windowSize(_focusedWindow, &cg_size) && windowPosition(_focusedWindow, &cg_pos)) {
-        top_windows = topwindows(CGRectMake(cg_pos.x, cg_pos.y, cg_size.width, cg_size.height));
+        top_windows = topwindows(CGRectMake(cg_pos.x, cg_pos.y, cg_size.width, cg_size.height),
+            window_list);
     }
     CFRelease(_focusedWindow);
 
     // the number of windows in front of the focused window
-    NSUInteger count = [top_windows indexOfObjectPassingTest:
+    NSUInteger count = !top_windows ? NSNotFound : [top_windows indexOfObjectPassingTest:
         ^BOOL(NSDictionary * window, NSUInteger index, BOOL * stop) {
         return [window[(__bridge id) kCGWindowNumber] unsignedIntValue] == focusedWindow_id; }];
     if (!count || count == NSNotFound) { return; }
@@ -1034,7 +1038,11 @@ void spaceChanged() {
     oldPoint.x = oldPoint.y = 0;
 #ifdef FOCUS_FIRST
     // delayCount && !raiseDelayCount -> focus only (no raise)
-    if (delayCount && !raiseDelayCount) { restoreWindowStack(); }
+    if (delayCount && !raiseDelayCount) {
+        restoreWindowStack((NSArray *) CFBridgingRelease(CGWindowListCopyWindowInfo(
+            kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements,
+            kCGNullWindowID)));
+    }
 #endif
 }
 

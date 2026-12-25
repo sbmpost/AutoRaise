@@ -1227,6 +1227,8 @@ void onTick() {
 
     if (ignoreTimes) {
         ignoreTimes--;
+        // the first tick can include movement from before cmd was released
+        propagateMouseMoved = mouseMoved && ignoreTimes < 2;
         return;
     } else if (appWasActivated) {
         appWasActivated = false;

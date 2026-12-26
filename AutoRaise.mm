@@ -1176,7 +1176,8 @@ void onTick() {
         // the correction should be applied before we return
         // under certain conditions in the code after it. This
         // ensures oldCorrectedPoint always has a recent value.
-        if (mouseMoved) {
+        // A propagated move has no direction, so mouseMoved won't do.
+        if (!mouseStopped) {
             NSScreen * screen = findScreen(mousePoint);
             if (verbose) {
                 // a screen keeps its display id across a reconfiguration, its NSScreen

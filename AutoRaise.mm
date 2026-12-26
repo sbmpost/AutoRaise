@@ -1324,7 +1324,8 @@ void onTick() {
                 bool needs_raise = !invertIgnoreApps && mouseWindowPresent;
                 AXUIElementRef _mouseWindowApp = AXUIElementCreateApplication(mouseWindow_pid);
                 if (needs_raise && titleEquals(_mouseWindow, @[NoTitle, Untitled])) {
-                    needs_raise = is_main_window(_mouseWindowApp, _mouseWindow, is_pwa(
+                    needs_raise = !titleEquals(_mouseWindowApp, ignoreApps) &&
+                        is_main_window(_mouseWindowApp, _mouseWindow, is_pwa(
                         [NSRunningApplication runningApplicationWithProcessIdentifier:
                         mouseWindow_pid].bundleIdentifier));
                     if (verbose && !needs_raise) { NSLog(@"Excluding window"); }

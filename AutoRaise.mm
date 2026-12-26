@@ -290,10 +290,14 @@ inline bool titleEquals(AXUIElementRef _element, NSArray * _titles, NSArray * _p
     return equal;
 }
 
+void findDockApplication();
 inline bool dock_active() {
     bool active = false;
     AXUIElementRef _focusedUIElement = NULL;
-    AXUIElementCopyAttributeValue(_dock_app, kAXFocusedUIElementAttribute, (CFTypeRef *) &_focusedUIElement);
+    AXError error = AXUIElementCopyAttributeValue(_dock_app,
+        kAXFocusedUIElementAttribute, (CFTypeRef *) &_focusedUIElement);
+    // no value is the usual answer, anything else means the Dock is gone
+    if (error != kAXErrorSuccess && error != kAXErrorNoValue) { findDockApplication(); }
     if (_focusedUIElement) {
         active = true;
         if (verbose) { NSLog(@"Dock is active"); }
@@ -595,6 +599,7 @@ bool contained_within(AXUIElementRef _window1, AXUIElementRef _window2) {
 }
 
 void findDockApplication() {
+    if (_dock_app) { CFRelease(_dock_app); _dock_app = NULL; }
     NSArray * _apps = [[NSWorkspace sharedWorkspace] runningApplications];
     for (NSRunningApplication * app in _apps) {
         if ([app.bundleIdentifier isEqual: DockBundleId]) {

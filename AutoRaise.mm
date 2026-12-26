@@ -828,9 +828,12 @@ static MDWorkspaceWatcher * workspaceWatcher = NULL;
 }
 
 - (void)onWindowFocused:(NSNumber *)_window {
-    if (_window.unsignedLongValue == (uint64_t) _lastFocusedWindow) {
+    AXUIElementRef _mouseWindow = get_mousewindow(oldCorrectedPoint);
+    if (_window.unsignedLongValue == (uint64_t) _lastFocusedWindow &&
+        _mouseWindow && CFEqual(_mouseWindow, _lastFocusedWindow)) {
         raiseAndActivate(_lastFocusedWindow, lastFocusedWindow_pid);
     } else if (verbose) { NSLog(@"Ignoring window focused event"); }
+    if (_mouseWindow) { CFRelease(_mouseWindow); }
 }
 #endif
 @end // MDWorkspaceWatcher
@@ -1223,7 +1226,7 @@ void onTick() {
         } else {
             mousePoint = oldCorrectedPoint;
         }
-    }
+    } else { oldCorrectedPoint = mousePoint; }
 
     if (ignoreTimes) {
         ignoreTimes--;

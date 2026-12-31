@@ -135,6 +135,7 @@ static NSString * const FinderBundleId = @"com.apple.finder";
 static NSString * const LittleSnitchBundleId = @"at.obdev.littlesnitch";
 static NSString * const AssistiveControl = @"AssistiveControl";
 static NSString * const MissionControl = @"Mission Control";
+static NSString * const VersionBrowsingControls = @"NSVersionBrowsingControls";
 static NSString * const BartenderBar = @"Bartender Bar";
 static NSString * const AppStoreSearchResults = @"Search results";
 static NSString * const Untitled = @"Untitled"; // OSX Email search
@@ -345,6 +346,28 @@ inline bool capture_active() {
         }
         free(procs);
     }
+    return active;
+}
+
+// "Revert To > Browse All Versions..."
+inline bool versions_active(AXUIElementRef _app) {
+    bool active = false;
+    CFArrayRef _windows = NULL;
+    AXUIElementCopyAttributeValue(_app, kAXWindowsAttribute, (CFTypeRef *) &_windows);
+    if (_windows) {
+        CFIndex count = CFArrayGetCount(_windows);
+        for (CFIndex i=0;!active && i != count;i++) {
+            CFStringRef _identifier = NULL;
+            AXUIElementRef _window = (AXUIElementRef) CFArrayGetValueAtIndex(_windows, i);
+            AXUIElementCopyAttributeValue(_window, kAXIdentifierAttribute, (CFTypeRef *) &_identifier);
+            if (_identifier) {
+                active = [(__bridge NSString *) _identifier isEqual: VersionBrowsingControls];
+                CFRelease(_identifier);
+            }
+        }
+        CFRelease(_windows);
+    }
+
     return active;
 }
 
@@ -1403,6 +1426,10 @@ void onTick() {
                           needs_raise = false;
                           CFRelease(_activatedWindow);
                         }
+                    }
+                    if (needs_raise && versions_active(_frontmostApp)) {
+                        needs_raise = false;
+                        if (verbose) { NSLog(@"Excluding versions"); }
                     }
                     CFRelease(_frontmostApp);
                 }
